@@ -1,3 +1,4 @@
 variant_name	tech_folder	variant_filename	low_poly_filename	mount_scale	scale	scale_variation	super_low_poly_filename
 #variants_tables;6;db/variants_tables/sff_set_forest_fire							
 kngl_spread_fire_spirit		chd_fireborn		1.0000	2.0000	0.0000	
+sff_fire_seed_summon		chd_fireborn		1.0000	2.0000	0.0000	

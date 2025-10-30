@@ -1,3 +1,4 @@
 faction	unit	name	variant	unit_card
 #unit_variants_tables;5;db/unit_variants_tables/sff_set_forest_fire				
 	kngl_spread_fire_spirit	kngl_spread_fire_spirit	kngl_spread_fire_spirit	kngl_spread_fire_spirit
+	sff_fire_seed_summon	sff_fire_seed_summon	sff_fire_seed_summon	sff_fire_seed_summon
