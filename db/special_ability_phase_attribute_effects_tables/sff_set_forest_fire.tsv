@@ -1,0 +1,4 @@
+attribute	phase	attribute_type
+#special_ability_phase_attribute_effects_tables;1;db/special_ability_phase_attribute_effects_tables/sff_set_forest_fire		
+bound_fire_daemon	kngl_forest_fire_ability_phase	positive
+knight	kngl_forest_fire_ability_phase	positive

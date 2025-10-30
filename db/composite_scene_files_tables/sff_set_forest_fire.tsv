@@ -1,0 +1,4 @@
+scene_filepath
+#composite_scene_files_tables;0;db/composite_scene_files_tables/sff_set_forest_fire
+composite_scene\spells_and_abilities\sff_fsbased.csc
+composite_scene/spells_and_abilities/forest_fire.csc
