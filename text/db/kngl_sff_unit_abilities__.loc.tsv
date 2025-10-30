@@ -2,10 +2,13 @@ key	text	tooltip
 #Loc;1;text/db/kngl_sff_unit_abilities__.loc		
 unit_abilities_onscreen_name_kngl_forest_fire_ability	Set Forest Fire	false
 unit_abilities_tooltip_text_kngl_forest_fire_ability	Sets a forest alight. The fire will spread randomly among the trees. Beware, it deals damage to both friend and foe!	false
-unit_abilities_onscreen_name_kngl_forest_fire_spread_ability	Spreads Forest Fire0	false
+unit_abilities_onscreen_name_kngl_forest_fire_spread_ability	Spreads Forest Fire	false
 unit_abilities_tooltip_text_kngl_forest_fire_spread_ability	Spread Forest Fire one cell further. The fire will spread randomly among the trees. Beware, it deals damage to both friend and foe!	false
 unit_abilities_onscreen_name_kngl_spread_fire_summon	Summon Spread Fire Spirit	false
 unit_abilities_tooltip_text_kngl_spread_fire_summon	Summons a Spread Fire Spirit, whose sole purpose is to execute a fire cell vortex ability! The summon should be controlled and subsequently killed via script.	false
 unit_description_short_texts_text_kngl_spread_fire_spirit_short_text	This Spread Fire Spirit's sole purpose is to cast the spread fire ability in order to spread the forest fire one cell further. Afterwards, it is killed immediately. This should happen entirely via script control right after it is spawned.	false
 unit_description_historical_texts_text_kngl_spread_fire_spirit_long_text	This Spread Fire Spirit's sole purpose is to cast the spread fire ability in order to spread the forest fire one cell further. Afterwards, it is killed immediately. This should happen entirely via script control right after it is spawned.	false
 land_units_onscreen_name_kngl_spread_fire_spirit	Spread Fire Spirit	false
+unit_description_short_texts_text_sff_fire_seed_summon_short_text	This Forest Fire Seed's sole purpose is to periodically cast the Spread Fire ability. This ability spawns Forest Fire Wisps that spread the fire to their location and kill themselves afterwards. This should happen entirely via script control right after its spawn, rendering this unit and the wisps  invisible to the user.	false
+unit_description_historical_texts_text_sff_fire_seed_summon_long_text	This Forest Fire Seed's sole purpose is to periodically cast the Spread Fire ability. This ability spawns Forest Fire Wisps that spread the fire to their location and kill themselves afterwards. This should happen entirely via script control right after its spawn, rendering this unit and the wisps  invisible to the user.	false
+land_units_onscreen_name_sff_fire_seed_summon	Forest Fire(Seed)	false
