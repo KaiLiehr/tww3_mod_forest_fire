@@ -75,7 +75,7 @@ local function create_fire_cell(x, z, caster, set_on_fire)
     return cell.id
 end
 
--- given an existing cell, check if its 4 neighbours (NSEW) already exist, if not, create it
+-- given an existing cell, check if its 4 neighbours (NSEW) already exist, if not, create them
 local function register_neighbours(cID)
     local center_cell = all_cells[cID]
     mod_log("Registering neighbours for cell " .. cID, local_fn)
