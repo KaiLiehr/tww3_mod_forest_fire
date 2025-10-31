@@ -11,8 +11,11 @@ local kngl_fire_grid = require ("kngl_fire_grid")
 
 -- file constants
 local local_fn = "FROM kngl_set_forest_fire.lua: "
-local summon_ability_name = "kngl_spread_fire_summon"           -- name of the special ability which summons a spirit with the actual forest fire vortex ability
-local fire_vortex_ability_name = "kngl_forest_fire_spread_ability"
+local set_forest_fire_ability = "kngl_forest_fire_ability"
+local fire_wisp_summon_ability = "kngl_spread_fire_summon"           -- name of the special ability which summons a spirit with the actual forest fire vortex ability
+local fire_vortex_ability = "kngl_forest_fire_spread_ability"
+local fire_seed_unit = "sff_fire_seed_summon"
+local fire_wisp_unit = "kngl_spread_fire_spirit"
 local grid_size = 20                                            -- Size of the grid (should be set to diameter of vortex), ALSO IN FIRE GRID FILE
 local spread_period = 5000                                      -- period in ms, when the possibility of spreading existing fires is checked
 local spread_base_chance = 0.2                                  -- base chance a given fireseed spreads to a new cell
@@ -21,7 +24,7 @@ local spread_base_chance = 0.2                                  -- base chance a
 local sff_users -- script_units object containing all set fire ability users. Calculated once at battle start.
 local spread_fire_summons -- script_units object containing all spread fire spirits. Recalculated, whenever the spread fire summon ability is used.
 local number_of_set_fires = 0 -- counts the number of active fires
-local fireseeds = {} -- contains the forest fire seeds via fireseeds[su_id]=su
+local fireseeds = {} -- contains the forest fire seeds that have started a fire via fireseeds[su_id]=su
 local firestart_times = {} -- table with sunits_ui_id as key and a table of times as value
 local firestart_positions = {} -- table with fire_ids (sunits_ui_id + firestart count) as key, and a table of positions as value
 -- TODO Is this table only meant for starting positions? Then change to 1D table, else register all fires here?
@@ -137,9 +140,9 @@ local function spawn_fire_spirit(pos_str, firestarter_su)
         local bv_pos = battle_vector:new(x, y, z)
         local bv_dir = battle_vector:new(1.0, 0.0, 1.0)
 
-        local spread_usable = firestarter_su.unit:can_perform_special_ability(summon_ability_name)
+        local spread_usable = firestarter_su.unit:can_perform_special_ability(fire_wisp_summon_ability)
         if spread_usable then
-            firestarter_su.uc:perform_special_ability_ground(summon_ability_name, bv_pos)
+            firestarter_su.uc:perform_special_ability_ground(fire_wisp_summon_ability, bv_pos)
             mod_log("Spread Fire Spirit spawned at location " .. v_to_s(bv_pos), local_fn)
         else
             mod_log("Spread Fire Summon not usable... No Spread Fire Spirit spawned!!!", local_fn)
@@ -155,10 +158,10 @@ local function spawn_fire_wisp(x, z, firestarter_su)
     local y = bm:get_terrain_height(x, z)
     mod_log("Spawning the fire wisp at x=" .. x .. ", y=" .. y .. ", z=" .. z, local_fn)
     local bv_pos = battle_vector:new(x, y, z)
-    local spread_usable = firestarter_su.unit:can_perform_special_ability(summon_ability_name)
+    local spread_usable = firestarter_su.unit:can_perform_special_ability(fire_wisp_summon_ability)
     if spread_usable then
         mod_log("Attempting to make su " .. firestarter_su.unit:unique_ui_id() .. " use his summon wisp ability!", local_fn)
-        firestarter_su.uc:perform_special_ability_ground(summon_ability_name, bv_pos)
+        firestarter_su.uc:perform_special_ability_ground(fire_wisp_summon_ability, bv_pos)
         mod_log("Successfully spawned fire wisp!", local_fn)
     else
         mod_log("Spread Fire Summon not usable... No Spread Fire wisp spawned!!!", local_fn)
@@ -202,12 +205,13 @@ local function spawn_fire_vortex()
         for i=1, num_summons do
             local summon = spread_fire_summons:item(i)
             if summon.unit:number_of_men_alive() > 0 then
-                mod_log("Found a living summon! Unit unique UI ID: " .. summon.unit:unique_ui_id(), local_fn)
+                -- summon:take_control() TODO re-enable
                 summon:set_enabled(false, true) -- hides the unit and refreshes the unit card's visibilty
-                local can_perf = summon.unit:can_perform_special_ability(fire_vortex_ability_name)
+                mod_log("Found a living summon! Unit unique UI ID: " .. summon.unit:unique_ui_id(), local_fn)
+                local can_perf = summon.unit:can_perform_special_ability(fire_vortex_ability)
                 if can_perf then
                     local pos = summon.unit:position()
-                    summon.uc:perform_special_ability_ground(fire_vortex_ability_name, pos) -- TODO specify direction?
+                    summon.uc:perform_special_ability_ground(fire_vortex_ability, pos) -- TODO specify direction?
                     mod_log("Successfully spawned a fire vortex for the unit", local_fn)
                     vortex_ctr = vortex_ctr + 1
                 else
@@ -230,11 +234,38 @@ function sff_special_ability_command_handler(event)
         local s1 = event:get_string1()
         mod_log("The command handler detected a special ability event: " .. s1, local_fn)
 
-        -- If the summon spread fire spirit ability was used, update the spread_fire_summons sus object and call the spawn_fire_vortex function
-        if s1 == summon_ability_name then
-            mod_log("Proceeding to search for summoned spirit!", local_fn)
-            spread_fire_summons = kngl_utils.get_SUs_of_type("kngl_spread_fire_spirit")
-            spawn_fire_vortex()
+        -- If the set forest fire ability was used, update the fire_seeds SUs object and spawn a fire wisp at the location of every new seed
+        if s1 == set_forest_fire_ability then
+            mod_log("Proceeding to search for summoned fire seeds!", local_fn)
+            local all_fire_seeds = kngl_utils.get_SUs_of_type(fire_seed_unit)
+            local found_seed = false
+            local num_seeds = all_fire_seeds:count()
+            if num_seeds <= 0 then
+                mod_log("ERROR: A set forest fire ability use was registered but no fire seed can be found!!!", local_fn)
+            else
+                for i=1, num_seeds do
+                    local seed_su = all_fire_seeds:item(i)
+                    local seed_id = seed_su.unit:unique_ui_id()
+                    if not fireseeds[seed_id] then
+                        --seed_su:set_enabled(false, true) TODO Re-enabled
+                        --seed_su:take_control()
+                        mod_log("Successfully found a new fireseed with unit ID " .. seed_id, local_fn)
+
+                        start_new_fire(seed_su)
+                        found_seed = true
+                    end
+                end
+            end
+            if not found_seed then
+                mod_log("ERROR: A set forest fire ability use was registered but NO NEW fire seed can be found!!!", local_fn)
+            end
+        end
+
+        -- If the summon spread fire spirit ability was used, update the spread_fire_summons SUs object and call the spawn_fire_vortex function
+        if s1 == fire_wisp_summon_ability then
+            mod_log("Proceeding to search for summoned fire wisps!", local_fn)
+            spread_fire_summons = kngl_utils.get_SUs_of_type(fire_wisp_unit)
+            spawn_fire_vortex() -- TODO does this create a race condition issue???
         end
 
     end
@@ -262,7 +293,16 @@ end
 mod_log("----------------------------------------------------NEW_BATTLE----------------------------------------------------", local_fn)
 mod_log("Starting KNGL Set Forest Fire Mod's main Battle Script!!!", local_fn)
 sff_users = get_sff_users() -- get all units that have the set forest fire ability
-mod_log("Adding a persistent Left-Click listener for detecting usage of the 'Set Forest Fire' special ability!", local_fn)
+
+-- register a command handler for the summon spread fire spirit ability --TODO Check if this catches ai intrinsic ability casts? If so, retire the LClick listener
+bm:register_command_handler("sff_special_ability_command_handler")
+
+-- timer to check if existing forest fires should be spread
+bm:repeat_callback(spread_fire, spread_period, "sff_spread_callback")
+
+
+-- OLD Code
+--[[mod_log("Adding a persistent Left-Click listener for detecting usage of the 'Set Forest Fire' special ability!", local_fn)
 -- listener that executes iff the ability 'Set Forest Fire' was used
 core:add_listener(
     "LClick_set_forest_fire",
@@ -288,10 +328,4 @@ core:add_listener(
         bm:callback(firestart, 1000)
     end,
     true
-);
-
--- register a command handler for the summon spread fire spirit ability --TODO Check if this catches ai intrinsic ability casts? If so, retire the LClick listener
-bm:register_command_handler("sff_special_ability_command_handler")
-
--- timer to check if existing forest fires should be spread
-bm:repeat_callback(spread_fire, spread_period, "sff_spread_callback")
+); ]]
